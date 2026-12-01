@@ -1,6 +1,13 @@
 "use client"
 
-import { Car, Pencil, Trash2 } from "lucide-react"
+import {
+  AlertCircle,
+  Car,
+  Loader2,
+  Pencil,
+  RotateCw,
+  Trash2,
+} from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -22,6 +29,9 @@ import type { Carro } from "@/lib/types"
 
 type CarroTableProps = {
   carros: Carro[]
+  isLoading: boolean
+  erro: string | null
+  onTentarNovamente: () => void
   carroEmEdicaoId: number | null
   onEditar: (carro: Carro) => void
   onExcluir: (id: number) => void
@@ -29,6 +39,9 @@ type CarroTableProps = {
 
 export function CarroTable({
   carros,
+  isLoading,
+  erro,
+  onTentarNovamente,
   carroEmEdicaoId,
   onEditar,
   onExcluir,
@@ -38,13 +51,35 @@ export function CarroTable({
       <CardHeader>
         <CardTitle>Carros cadastrados</CardTitle>
         <CardDescription>
-          {carros.length === 1
-            ? "1 carro na lista"
-            : `${carros.length} carros na lista`}
+          {isLoading
+            ? "Carregando..."
+            : carros.length === 1
+              ? "1 carro na lista"
+              : `${carros.length} carros na lista`}
         </CardDescription>
       </CardHeader>
-      <CardContent>
-        {carros.length === 0 ? (
+      <CardContent className="flex flex-col gap-4">
+        {erro && (
+          <div
+            role="alert"
+            className="flex flex-col gap-3 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive sm:flex-row sm:items-center sm:justify-between"
+          >
+            <span className="flex items-center gap-2">
+              <AlertCircle className="size-4 shrink-0" aria-hidden="true" />
+              {erro}
+            </span>
+            <Button size="sm" variant="outline" onClick={onTentarNovamente}>
+              <RotateCw data-icon="inline-start" />
+              Tentar novamente
+            </Button>
+          </div>
+        )}
+        {isLoading ? (
+          <div className="flex items-center justify-center gap-2 py-12 text-sm text-muted-foreground">
+            <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+            Carregando carros...
+          </div>
+        ) : carros.length === 0 ? (
           <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed py-12 text-center">
             <Car className="size-8 text-muted-foreground" aria-hidden="true" />
             <p className="text-sm font-medium">Nenhum carro cadastrado</p>

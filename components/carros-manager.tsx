@@ -1,37 +1,51 @@
 "use client"
 
 import { useState } from "react"
+import useSWR from "swr"
 import { CarroForm } from "@/components/carro-form"
 import { CarroTable } from "@/components/carro-table"
+import {
+  CARROS_KEY,
+  atualizarCarro,
+  criarCarro,
+  excluirCarro,
+  listarCarros,
+} from "@/lib/carros-client"
 import type { Carro, CarroInput } from "@/lib/types"
 
-const carrosIniciais: Carro[] = [
-  { id: 1, marca: "Toyota", modelo: "Corolla" },
-  { id: 2, marca: "Honda", modelo: "Civic" },
-  { id: 3, marca: "Volkswagen", modelo: "Golf" },
-]
-
 export function CarrosManager() {
-  const [carros, setCarros] = useState<Carro[]>(carrosIniciais)
+  const { data, error, isLoading, mutate } = useSWR(CARROS_KEY, listarCarros)
   const [carroEmEdicao, setCarroEmEdicao] = useState<Carro | null>(null)
+  const [erroExclusao, setErroExclusao] = useState<string | null>(null)
 
-  function handleSubmit(dados: CarroInput) {
+  async function handleSubmit(dados: CarroInput) {
     if (carroEmEdicao) {
-      setCarros((atual) =>
-        atual.map((c) => (c.id === carroEmEdicao.id ? { ...c, ...dados } : c)),
-      )
+      await atualizarCarro(carroEmEdicao.id, dados)
       setCarroEmEdicao(null)
-      return
+    } else {
+      await criarCarro(dados)
     }
-    setCarros((atual) => {
-      const proximoId = atual.reduce((max, c) => Math.max(max, c.id), 0) + 1
-      return [...atual, { id: proximoId, ...dados }]
-    })
+    await mutate()
   }
 
-  function handleExcluir(id: number) {
-    setCarros((atual) => atual.filter((c) => c.id !== id))
-    if (carroEmEdicao?.id === id) setCarroEmEdicao(null)
+  async function handleExcluir(id: number) {
+    setErroExclusao(null)
+    try {
+      await mutate(
+        async (atual) => {
+          await excluirCarro(id)
+          return atual?.filter((c) => c.id !== id)
+        },
+        {
+          optimisticData: (atual) => atual?.filter((c) => c.id !== id) ?? [],
+          rollbackOnError: true,
+          revalidate: true,
+        },
+      )
+      if (carroEmEdicao?.id === id) setCarroEmEdicao(null)
+    } catch (e) {
+      setErroExclusao(e instanceof Error ? e.message : "Erro ao excluir.")
+    }
   }
 
   return (
@@ -42,7 +56,10 @@ export function CarrosManager() {
         onCancelarEdicao={() => setCarroEmEdicao(null)}
       />
       <CarroTable
-        carros={carros}
+        carros={data ?? []}
+        isLoading={isLoading}
+        erro={error?.message ?? erroExclusao}
+        onTentarNovamente={() => mutate()}
         carroEmEdicaoId={carroEmEdicao?.id ?? null}
         onEditar={setCarroEmEdicao}
         onExcluir={handleExcluir}
