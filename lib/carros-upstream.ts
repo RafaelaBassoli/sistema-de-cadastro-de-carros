@@ -10,21 +10,13 @@ export class UpstreamError extends Error {
   }
 }
 
-function baseUrl() {
-  const url = process.env.CARROS_API_URL
-  if (!url) {
-    throw new UpstreamError(
-      "A variável CARROS_API_URL não está configurada.",
-      500,
-    )
-  }
-  return url.replace(/\/+$/, "")
-}
+export const CARROS_API_URL =
+  "https://6b0e1fc79c7de9cee405db1c.mockapi.io/provinha/carro"
 
 export async function upstream(path: string, init?: RequestInit) {
   let response: Response
   try {
-    response = await fetch(`${baseUrl()}${path}`, {
+    response = await fetch(`${CARROS_API_URL}${path}`, {
       ...init,
       headers: {
         Accept: "application/json",
